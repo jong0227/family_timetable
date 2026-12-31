@@ -6,6 +6,7 @@ import '../../core/design/design.dart';
 import '../../core/format.dart';
 import '../../domain/models.dart';
 import '../family/child_form_sheet.dart';
+import 'paste_screen.dart';
 import 'revisions_screen.dart';
 import 'versions_screen.dart';
 import 'widgets/family_board.dart';
@@ -97,10 +98,21 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
                     onChanged: (id) => setState(() => _childId = id),
                   )
                 : null,
-            headerAction: IconButton(
-              tooltip: '수정 기록',
-              icon: const Icon(Icons.history_rounded),
-              onPressed: () => open(RevisionsScreen(versionId: version.id)),
+            headerAction: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (perms.canManageVersions(child))
+                  IconButton(
+                    tooltip: '시간표 붙여넣기',
+                    icon: const Icon(Icons.content_paste_rounded),
+                    onPressed: () => openPaste(context),
+                  ),
+                IconButton(
+                  tooltip: '수정 기록',
+                  icon: const Icon(Icons.history_rounded),
+                  onPressed: () => open(RevisionsScreen(versionId: version.id)),
+                ),
+              ],
             ),
           )
         else ...[
