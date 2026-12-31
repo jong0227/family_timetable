@@ -37,13 +37,15 @@ class WeekGrid extends StatelessWidget {
     final p = context.palette;
     final today = DateTime.now().weekday;
     final shown = entries.where((e) => weekdays.contains(e.weekday)).toList();
-    final periods = {
-      for (final e in shown)
-        if (_isPeriod(e)) (e.weekday, e.period!): e,
-    };
+    // 한 교시에 일정이 둘이면 하나만 교시 줄에 놓고, 나머지는 아래 목록으로 보낸다(예전엔 하나가 사라졌다).
+    final periods = <(int, int), Entry>{};
+    final rest = <Entry>[];
+    for (final e in shown) {
+      if (!_isPeriod(e) || periods.putIfAbsent((e.weekday, e.period!), () => e) != e) rest.add(e);
+    }
     final maxPeriod = periods.keys.fold(0, (m, k) => k.$2 > m ? k.$2 : m);
     List<Entry> afterSchool(int d) =>
-        shown.where((e) => e.weekday == d && !_isPeriod(e)).toList()..sort((a, b) => a.start.compareTo(b.start));
+        rest.where((e) => e.weekday == d).toList()..sort((a, b) => a.start.compareTo(b.start));
     final hasAfterSchool = weekdays.any((d) => afterSchool(d).isNotEmpty);
 
     Widget row(Widget Function(int weekday) cell) => Row(
@@ -83,7 +85,8 @@ class WeekGrid extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(2, 6, 0, 6),
               child: Text(
-                '방과 후',
+                // 오전 일정이 섞여 있으면 '방과 후'가 아니다.
+                rest.any((e) => e.start < 12 * 60) ? '교시 밖 일정' : '방과 후',
                 style: TextStyle(fontSize: AppText.caption, color: p.textMuted),
               ),
             ),
@@ -110,6 +113,63 @@ class WeekGrid extends StatelessWidget {
   }
 
   static bool _isPeriod(Entry e) => e.kind == EntryKind.school && e.period != null;
+}
+
+/// 주말 칸을 감춘 동안 거기 일정이 있다고 알려 주는 줄. 누르면 주말을 연다.
+///
+/// 평일엔 월~금만 보여 주다 보니, 토요일 오전 일정을 넣고도 "안 보인다"고 했다(실사용 신고).
+class HiddenWeekendNotice extends StatelessWidget {
+  final List<Entry> entries;
+  final VoidCallback onShow;
+
+  const HiddenWeekendNotice({super.key, required this.entries, required this.onShow});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final hidden = entries.where((e) => e.weekday >= 6).toList()
+      ..sort((a, b) => a.weekday != b.weekday ? a.weekday - b.weekday : a.start - b.start);
+    if (hidden.isEmpty) return const SizedBox.shrink();
+    final names = [
+      for (final e in hidden) '${weekdayLabel(e.weekday)} ${formatMinutes(e.start)} ${e.title}',
+    ].join(' · ');
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppGap.md),
+      child: Material(
+        color: p.surfaceMuted,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onShow,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '주말 일정 ${hidden.length}개가 숨어 있어요',
+                        style: const TextStyle(fontSize: AppText.body, fontWeight: FontWeight.w700),
+                      ),
+                      Text(
+                        names,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: AppText.label, color: p.textMuted),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right_rounded, size: 20, color: p.textMuted),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// 요일 머리(오늘은 검은 알약). 간단히/시간 비례 두 보기가 같이 쓴다.

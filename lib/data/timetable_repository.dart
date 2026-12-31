@@ -305,25 +305,29 @@ class TimetableRepository {
     final changedDays = <int>[];
     for (final MapEntry(key: weekday, value: periods) in byDay.entries) {
       bool isSchoolPeriod(Entry e) => e.weekday == weekday && e.kind == EntryKind.school && e.period != null;
-      final before = entries.where(isSchoolPeriod).toList()..sort((a, b) => a.period!.compareTo(b.period!));
-      final idByPeriod = {for (final e in before) e.period!: e.id};
+      // 같은 교시에 일정이 둘이면 입력 화면에는 뒤의 것만 나온다. 화면에 없던 것은 건드리지 않는다.
+      final byPeriod = {for (final e in entries.where(isSchoolPeriod)) e.period!: e};
+      final before = byPeriod.values.toList()..sort((a, b) => a.period!.compareTo(b.period!));
       final after = <Entry>[
         for (var i = 0; i < periods.length; i++)
           if (periods[i].subject.trim().isNotEmpty)
-            Entry(
-              id: idByPeriod[i + 1] ?? newId(),
-              weekday: weekday,
-              start: periods[i].start,
-              end: periods[i].end,
-              title: periods[i].subject.trim(),
-              kind: EntryKind.school,
-              period: i + 1,
-            ),
+            // 있던 교시는 장소·메모·데려다주는 사람을 남긴다.
+            (byPeriod[i + 1] ??
+                    Entry(
+                      id: newId(),
+                      weekday: weekday,
+                      start: 0,
+                      end: 0,
+                      title: '',
+                      kind: EntryKind.school,
+                      period: i + 1,
+                    ))
+                .copyWith(start: periods[i].start, end: periods[i].end, title: periods[i].subject.trim()),
       ];
       String sig(List<Entry> es) => es.map((e) => '${e.period}|${e.title}|${e.start}|${e.end}').join(',');
       if (sig(before) == sig(after)) continue;
       changedDays.add(weekday);
-      entries = [...entries.where((e) => !isSchoolPeriod(e)), ...after];
+      entries = [...entries.where((e) => !before.contains(e)), ...after];
     }
     if (changedDays.isEmpty) return latest;
     changedDays.sort();

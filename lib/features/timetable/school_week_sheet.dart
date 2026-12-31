@@ -45,8 +45,10 @@ class _SchoolWeekSheetState extends ConsumerState<_SchoolWeekSheet> {
       for (final e in widget.version.entries)
         if (e.weekday == weekday && e.kind == EntryKind.school && e.period != null) e.period!: e,
     };
+    // 붙여넣기로 8교시 넘게 들어온 날도 모두 보여 준다. 빠뜨리면 저장할 때 그 교시가 지워진다.
+    final count = existing.keys.fold(kMaxPeriods, (m, p) => p > m ? p : m);
     return [
-      for (var p = 1; p <= kMaxPeriods; p++)
+      for (var p = 1; p <= count; p++)
         () {
           final e = existing[p];
           final (s, en) = defaultPeriodTime(widget.child.institution, p);
@@ -149,11 +151,17 @@ class _SchoolWeekSheetState extends ConsumerState<_SchoolWeekSheet> {
   Future<void> _save() async {
     setState(() => _saving = true);
     final repo = ref.read(repositoryProvider);
-    await repo.replaceSchoolWeek(widget.version, {
-      for (final MapEntry(key: d, value: rows) in _rows.entries)
-        d: [for (final r in rows) (subject: r.subject.text, start: r.start, end: r.end)],
-    });
-    if (mounted) Navigator.pop(context);
+    try {
+      await repo.replaceSchoolWeek(widget.version, {
+        for (final MapEntry(key: d, value: rows) in _rows.entries)
+          d: [for (final r in rows) (subject: r.subject.text, start: r.start, end: r.end)],
+      });
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      showToast(context, '저장하지 못했어요: $e');
+    }
   }
 }
 

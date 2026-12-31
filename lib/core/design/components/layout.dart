@@ -141,7 +141,12 @@ class KpiRow extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(k.value, style: AppFonts.numeric(size: AppText.kpi)),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(k.value, style: AppFonts.numeric(size: AppText.kpi)),
+                        ),
+                      ),
                       if (k.dot != null) ...[const SizedBox(width: AppGap.snug), StatusDot(k.dot!)],
                     ],
                   ),

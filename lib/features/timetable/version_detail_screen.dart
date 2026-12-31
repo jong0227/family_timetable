@@ -5,6 +5,7 @@ import '../../app/providers.dart';
 import '../../core/design/design.dart';
 import '../../core/format.dart';
 import 'revisions_screen.dart';
+import 'versions_screen.dart';
 import 'widgets/timetable_board.dart';
 
 /// 버전 하나 보기. 지난 학기 시간표를 열면 위에 "지난 시간표를 보고 있어요" 띠가 뜨고,
@@ -60,8 +61,9 @@ class VersionDetailScreen extends ConsumerWidget {
               message: message,
               actionLabel: canManage && offerUse ? '이걸로 쓰기' : null,
               onAction: () async {
+                final message = useVersionMessage(ref, version);
                 await ref.read(repositoryProvider).setCurrent(child, version);
-                if (context.mounted) showToast(context, '이제 "${version.name}" 시간표를 써요');
+                if (context.mounted) showToast(context, message);
               },
             ),
           TimetableBoard(child: child, version: version),

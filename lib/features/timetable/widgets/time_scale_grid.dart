@@ -360,27 +360,18 @@ class _Block extends StatelessWidget {
                     Positioned(left: 0, top: 0, bottom: 0, width: 3, child: ColoredBox(color: stripe!)),
                   Padding(
                     padding: EdgeInsets.fromLTRB(stripe == null ? 4 : 6, h < 24 ? 1 : 3, 2, 2),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      // 접힌 학교 칸: "학교" / "13:40"(끝 = 하원 시각) 두 줄. 예전엔 "5교시 ~13:40"을 한 줄에 줄여 넣어
-                      // 4~6px로 작아졌다(디자인 점검). 교시 수는 칸이 넉넉할 때만.
-                      // 일찍 끝나는 날은 접힌 칸이 낮아서 두 줄이 안 들어간다. 그땐 "학교"(색으로 이미 보임) 대신
-                      // 끝 시각(= 하원·픽업 시각)만 남긴다.
-                      children: summary && !showTime
-                          ? [
-                              Text(
-                                formatMinutes(entry.end),
-                                style: AppFonts.numeric(
-                                  size: AppText.caption,
-                                  weight: FontWeight.w600,
-                                  color: tone.onContainer,
-                                ),
-                              ),
-                            ]
-                          : summary
-                          ? [
-                              title,
-                              if (showTime)
+                    // 폰 글씨가 크면 칸보다 길어진다. 넘친 만큼은 칸에서 잘린다.
+                    child: OverflowBox(
+                      alignment: Alignment.topLeft,
+                      maxHeight: double.infinity,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        // 접힌 학교 칸: "학교" / "13:40"(끝 = 하원 시각) 두 줄. 예전엔 "5교시 ~13:40"을 한 줄에 줄여 넣어
+                        // 4~6px로 작아졌다(디자인 점검). 교시 수는 칸이 넉넉할 때만.
+                        // 일찍 끝나는 날은 접힌 칸이 낮아서 두 줄이 안 들어간다. 그땐 "학교"(색으로 이미 보임) 대신
+                        // 끝 시각(= 하원·픽업 시각)만 남긴다.
+                        children: summary && !showTime
+                            ? [
                                 Text(
                                   formatMinutes(entry.end),
                                   style: AppFonts.numeric(
@@ -389,16 +380,30 @@ class _Block extends StatelessWidget {
                                     color: tone.onContainer,
                                   ),
                                 ),
-                              if (showTime && c.maxWidth >= 48 && h >= 56)
-                                Text(
-                                  '$schoolPeriods교시',
-                                  style: TextStyle(
-                                    fontSize: AppText.caption,
-                                    color: tone.onContainer.withValues(alpha: 0.8),
+                              ]
+                            : summary
+                            ? [
+                                title,
+                                if (showTime)
+                                  Text(
+                                    formatMinutes(entry.end),
+                                    style: AppFonts.numeric(
+                                      size: AppText.caption,
+                                      weight: FontWeight.w600,
+                                      color: tone.onContainer,
+                                    ),
                                   ),
-                                ),
-                            ]
-                          : [if (showTime) fit(label), title],
+                                if (showTime && c.maxWidth >= 48 && h >= 56)
+                                  Text(
+                                    '$schoolPeriods교시',
+                                    style: TextStyle(
+                                      fontSize: AppText.caption,
+                                      color: tone.onContainer.withValues(alpha: 0.8),
+                                    ),
+                                  ),
+                              ]
+                            : [if (showTime) fit(label), title],
+                      ),
                     ),
                   ),
                   // 접힌 학교 칸은 "눌러서 펼친다"가 보여야 한다(어딜 눌러야 하냐는 실사용 질문).
