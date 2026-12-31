@@ -11,6 +11,9 @@
 - 디자인 미리보기: `tool/preview_web.bat` → 브라우저 localhost:5173 (웹은 메모리 저장, 새로고침하면 초기화). 디버그 빌드 빈 화면의 "개발용: 샘플 가족 채우기"로 데이터 채우기
 - Firebase 연결 완료(2026-10-23). 규칙·설정: `docs/FIREBASE_SETUP.md`
 - 앱 안 업데이트: 공개 저장소의 GitHub 릴리스를 앱이 읽는다 → **릴리스 태그 버전(vX.Y.Z)이 pubspec 버전과 같아야** 업데이트가 뜬다
+- **시간표 붙여넣기**(`paste_screen.dart`, `domain/timetable_text.dart`, 저장은 `TimetableRepository.applyPaste`): 클로드가 짠 `[가족시간표]` 글을 읽어 바뀌는 곳을 보여 준 뒤 넣는다. 보호자만.
+  형식을 바꾸면 셋을 같이 고칠 것: 이 앱의 `timetable_text.dart`(와 안내 `kPasteGuide`), 스킬 `skill/family-timetable-paste/SKILL.md`, Lifecraft의 `lib/timetable/domain/timetable_text.dart`. 테스트가 스킬 파일의 보기를 직접 읽는다.
+- 오늘·시간표·일정 자세히 화면은 Lifecraft의 Time 모드에도 옮겨져 있다(`son_allowance_app/lib/timetable`). 화면이나 '오늘 쓰는 시간표' 규칙을 바꾸면 거기도 같이.
 - 실기기(플립·폴드) 확인 아직 못 함.
 
 ## 반드시 먼저 읽을 문서

@@ -2,6 +2,7 @@ import 'package:uuid/uuid.dart';
 
 import '../domain/models.dart';
 import '../domain/timetable_logic.dart';
+import '../domain/timetable_text.dart';
 import 'family_store.dart';
 
 /// 교시 입력 한 줄(과목, 시각).
@@ -327,6 +328,39 @@ class TimetableRepository {
     if (changedDays.isEmpty) return latest;
     changedDays.sort();
     return saveEntries(latest, entries, '${changedDays.map(weekdayLabel).join('·')} 학교 교시 입력');
+  }
+
+  /// 붙여넣은 글을 넣는다. [target]이 있으면 그 시간표를 고치고, 없으면 [versionName]으로 새로 만든다.
+  /// 저장 직전의 일정에 다시 맞춰 보므로, 미리보기를 연 사이 다른 가족이 고친 것도 반영된다.
+  Future<TimetableVersion> applyPaste(
+    Child child,
+    PastedTable table, {
+    TimetableVersion? target,
+    required String versionName,
+    bool removeMissing = true,
+    bool makeCurrent = false,
+  }) async {
+    if (target == null) {
+      final entries = [for (final e in table.entries) e.copyWith(id: newId())];
+      final v = await _createVersionDoc(
+        child,
+        versionName,
+        entries,
+        kind: VersionKind.parse(null, name: versionName),
+        startDate: table.start,
+        endDate: table.end,
+      );
+      if (makeCurrent) await _setCurrentVersionId(child.id, v.id);
+      return v;
+    }
+    var v = await _latest(target);
+    final diff = diffPaste(v.entries, table.entries, removeMissing: removeMissing, newId: newId);
+    if (!diff.isSame) v = await saveEntries(v, diff.result, '붙여넣기: ${diff.summary}');
+    if (table.hasPeriod && (v.startDate != table.start || v.endDate != table.end)) {
+      await setVersionPeriod(v, table.start, table.end);
+    }
+    if (makeCurrent) await _setCurrentVersionId(child.id, v.id);
+    return v;
   }
 
   /// 수정 기록 하나를 골라 그 상태로 되돌린다. 되돌린 것 자체도 기록으로 남는다.

@@ -6,6 +6,7 @@ import '../../../core/design/design.dart';
 import '../../../domain/models.dart';
 import '../entry_detail_screen.dart';
 import '../entry_editor_sheet.dart';
+import '../paste_screen.dart';
 import '../school_week_sheet.dart';
 import '../week_view_mode.dart';
 import 'time_scale_grid.dart';
@@ -185,6 +186,13 @@ class _TimetableBoardState extends ConsumerState<TimetableBoard> {
               subtitle: const Text('요일별 학교 교시를 한 번에'),
               onTap: () => Navigator.pop(ctx, 1),
             ),
+            if (ref.read(permissionsProvider).canManageVersions(widget.child))
+              ListTile(
+                leading: const Icon(Icons.content_paste_rounded),
+                title: const Text('시간표 붙여넣기'),
+                subtitle: const Text('클로드가 짜 준 글로 한 번에'),
+                onTap: () => Navigator.pop(ctx, 2),
+              ),
           ],
         ),
       ),
@@ -192,6 +200,8 @@ class _TimetableBoardState extends ConsumerState<TimetableBoard> {
     if (!context.mounted || pick == null) return;
     if (pick == 0) {
       await showEntryEditor(context, child: widget.child, version: v);
+    } else if (pick == 2) {
+      await openPaste(context);
     } else {
       await showSchoolWeekSheet(context, child: widget.child, version: v);
     }

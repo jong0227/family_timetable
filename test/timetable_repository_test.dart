@@ -318,7 +318,14 @@ void main() {
     });
 
     test('H5: 기간 없이 만든 방학에 나중에 기간을 정하면, 방학이 끝난 뒤 학기로 돌아온다', () async {
-      final child = await repo.addChild(name: '첫째', institution: Institution.elementary, colorIndex: 0, order: 0);
+      // 1~2월에 돌리면 첫 시간표가 "겨울방학"이 되므로 이름을 정해 둔다.
+      final child = await repo.addChild(
+        name: '첫째',
+        institution: Institution.elementary,
+        colorIndex: 0,
+        order: 0,
+        firstVersionName: '2학년 1학기',
+      );
       final term = await versionById(child.currentVersionId!);
       final vac = await repo.createVersion(child, '2학년 여름방학', kind: VersionKind.vacation);
       await repo.setVersionPeriod(vac, DateTime(2027, 7, 21), DateTime(2027, 8, 18));
