@@ -174,10 +174,7 @@ class _EntryEditorState extends ConsumerState<_EntryEditor> {
                           len < 60 ? '$len분' : (len % 60 == 0 ? '${len ~/ 60}시간' : '${len ~/ 60}시간 ${len % 60}분'),
                         ),
                         selected: _end - _start == len,
-                        onSelected: (_) => setState(() {
-                          _end = (_start + len).clamp(0, 24 * 60 - 1);
-                          _timeRevision++;
-                        }),
+                        onSelected: (_) => _setLength(len),
                       ),
                     ),
                 ],
@@ -248,6 +245,18 @@ class _EntryEditorState extends ConsumerState<_EntryEditor> {
         ),
       ),
     );
+  }
+
+  /// 길이 칩. 시작 칸에 "10"까지만 치고 바로 눌러도 10시부터 세게, 친 값을 먼저 확정한다([_save]와 같은 까닭).
+  /// 예전엔 친 값이 버려지고 15:00으로 돌아가, 오전 일정이 오후에 저장됐다.
+  Future<void> _setLength(int len) async {
+    FocusScope.of(context).unfocus();
+    await Future<void>.delayed(Duration.zero);
+    if (!mounted) return;
+    setState(() {
+      _end = (_start + len).clamp(0, 24 * 60 - 1);
+      _timeRevision++;
+    });
   }
 
   /// 시작을 옮기면 길이를 유지한 채 끝도 같이 옮긴다(1시간짜리 학원을 30분 늦출 때 편하게).

@@ -360,12 +360,14 @@ class _GapRow extends StatelessWidget {
         children: [
           StatusDot(urgent, size: 6),
           const SizedBox(width: AppGap.sm),
-          Text(
-            '빈 시간 ${gap.minutes}분 (${formatMinutes(gap.start)}–${formatMinutes(gap.end)})',
-            style: TextStyle(
-              fontSize: AppText.label,
-              fontWeight: FontWeight.w600,
-              color: context.palette.status.urgentText,
+          Flexible(
+            child: Text(
+              '빈 시간 ${gap.minutes}분 (${formatMinutes(gap.start)}–${formatMinutes(gap.end)})',
+              style: TextStyle(
+                fontSize: AppText.label,
+                fontWeight: FontWeight.w600,
+                color: context.palette.status.urgentText,
+              ),
             ),
           ),
         ],

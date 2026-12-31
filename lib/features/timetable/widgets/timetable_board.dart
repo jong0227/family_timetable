@@ -34,6 +34,18 @@ class TimetableBoard extends ConsumerStatefulWidget {
 class _TimetableBoardState extends ConsumerState<TimetableBoard> {
   bool? _showWeekendOverride;
 
+  /// 보는 동안 주말 일정이 새로 생기면 주말을 연다. 방금 토요일 수영을 넣었는데 안 보이면 저장이 안 된 줄 안다.
+  @override
+  void didUpdateWidget(TimetableBoard old) {
+    super.didUpdateWidget(old);
+    if (old.version.id != widget.version.id) return;
+    Set<String> weekend(TimetableVersion v) => {
+      for (final e in v.entries)
+        if (e.weekday >= 6) e.id,
+    };
+    if (weekend(widget.version).difference(weekend(old.version)).isNotEmpty) _showWeekendOverride = true;
+  }
+
   @override
   Widget build(BuildContext context) {
     final canEdit = ref.watch(permissionsProvider).canEditEntries(widget.child);
@@ -97,37 +109,47 @@ class _TimetableBoardState extends ConsumerState<TimetableBoard> {
               // 카드 머리 = 보기 방식 + 학교 교시 + 수정 기록. 예전엔 "주간 시간표 · 일정 N개" 제목 줄이 따로 있었다.
               Row(
                 children: [
-                  // 보기 방식은 "간단히" 칩 하나: 켜면 간단히, 끄면 시간 비례(기본). 탭 두 개(간단히|시간 비례)는
-                  // 자리만 차지했다(실사용 요청).
-                  ToggleChip(
-                    label: WeekViewMode.compact.label,
-                    selected: mode == WeekViewMode.compact,
-                    onChanged: (on) =>
-                        ref.read(weekViewModeProvider.notifier).set(on ? WeekViewMode.compact : WeekViewMode.timeScale),
-                  ),
-                  const SizedBox(width: AppGap.sm),
-                  // 학교 다니는 아이면 교시가 아직 없어도 칩을 둔다(없으면 누를 때 교시 입력으로 안내).
-                  // 교시가 있을 때만 보였더니 "교시 보기가 어딨냐"는 질문이 나왔다(실사용).
-                  if (isTimeScale && (hasSchoolPeriods || widget.child.institution.hasPeriods))
-                    ToggleChip(
-                      label: '학교 교시',
-                      selected: hasSchoolPeriods && !foldSchool,
-                      onChanged: (_) {
-                        if (hasSchoolPeriods) {
-                          ref.read(foldSchoolProvider.notifier).toggle();
-                        } else if (canPeriods) {
-                          showToast(context, '아직 교시가 없어요. 요일별 교시를 넣어 주세요');
-                          showSchoolWeekSheet(context, child: widget.child, version: v);
-                        } else {
-                          showToast(context, '이 시간표엔 아직 교시가 없어요');
-                        }
-                      },
+                  // 좁은 폰이나 큰 글씨에서는 칩이 다음 줄로 내려간다.
+                  Expanded(
+                    child: Wrap(
+                      spacing: AppGap.sm,
+                      runSpacing: AppGap.xs,
+                      children: [
+                        // 보기 방식은 "간단히" 칩 하나: 켜면 간단히, 끄면 시간 비례(기본). 탭 두 개(간단히|시간 비례)는
+                        // 자리만 차지했다(실사용 요청).
+                        ToggleChip(
+                          label: WeekViewMode.compact.label,
+                          selected: mode == WeekViewMode.compact,
+                          onChanged: (on) => ref
+                              .read(weekViewModeProvider.notifier)
+                              .set(on ? WeekViewMode.compact : WeekViewMode.timeScale),
+                        ),
+                        // 학교 다니는 아이면 교시가 아직 없어도 칩을 둔다(없으면 누를 때 교시 입력으로 안내).
+                        // 교시가 있을 때만 보였더니 "교시 보기가 어딨냐"는 질문이 나왔다(실사용).
+                        if (isTimeScale && (hasSchoolPeriods || widget.child.institution.hasPeriods))
+                          ToggleChip(
+                            label: '학교 교시',
+                            selected: hasSchoolPeriods && !foldSchool,
+                            onChanged: (_) {
+                              if (hasSchoolPeriods) {
+                                ref.read(foldSchoolProvider.notifier).toggle();
+                              } else if (canPeriods) {
+                                showToast(context, '아직 교시가 없어요. 요일별 교시를 넣어 주세요');
+                                showSchoolWeekSheet(context, child: widget.child, version: v);
+                              } else {
+                                showToast(context, '이 시간표엔 아직 교시가 없어요');
+                              }
+                            },
+                          ),
+                      ],
                     ),
-                  const Spacer(),
+                  ),
                   ?widget.headerAction,
                 ],
               ),
               const SizedBox(height: AppGap.md),
+              if (!showWeekend)
+                HiddenWeekendNotice(entries: v.entries, onShow: () => setState(() => _showWeekendOverride = true)),
               if (v.entries.isEmpty)
                 EmptyState(emoji: '🗓️', title: '아직 일정이 없어요', message: canEdit ? '"+ 추가"로 학교 교시나 학원 일정을 넣어 보세요.' : null)
               else if (isTimeScale)

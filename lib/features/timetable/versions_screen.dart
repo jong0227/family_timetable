@@ -205,8 +205,9 @@ class _VersionTile extends ConsumerWidget {
           showToast(context, '${formatDateShort(range.start)}~${formatDateShort(range.end)}엔 이 시간표를 저절로 써요');
         }
       case 'current':
+        final message = useVersionMessage(ref, version);
         await repo.setCurrent(child, version);
-        if (context.mounted) showToast(context, '이제 "${version.name}" 시간표를 써요');
+        if (context.mounted) showToast(context, message);
       case 'copy':
         await showNewVersionDialog(context, ref, child: child, copyFrom: version);
       case 'rename':
@@ -223,6 +224,14 @@ class _VersionTile extends ConsumerWidget {
         if (ok) await repo.deleteVersion(child, version);
     }
   }
+}
+
+/// "지금 쓰기"를 누른 뒤의 알림. 방학 기간 중에는 기간을 정한 시간표가 먼저라, 고른 것은 끝난 뒤에 쓰인다.
+String useVersionMessage(WidgetRef ref, TimetableVersion picked) {
+  final now = ref.read(currentVersionProvider(picked.childId));
+  return now != null && now.id != picked.id && now.covers(ref.read(todayProvider))
+      ? '지금은 "${now.name}" 기간이에요. ${formatDateShort(now.endDate!)}이 지나면 "${picked.name}" 시간표를 써요'
+      : '이제 "${picked.name}" 시간표를 써요';
 }
 
 /// 방학 기간 고르기(달력). 취소하면 null.
@@ -351,6 +360,7 @@ Future<void> showNewVersionDialog(
   final name = controller.text.trim();
   controller.dispose();
   if (result != true || name.isEmpty) return;
+  final using = ref.read(currentVersionProvider(child.id));
   await ref
       .read(repositoryProvider)
       .createVersion(
@@ -369,6 +379,9 @@ Future<void> showNewVersionDialog(
         ? (r.start.isAfter(DateTime.now())
               ? '"$name" 시간표를 만들었어요. ${formatDateShort(r.start)}부터 저절로 써요'
               : '"$name" 시간표를 만들었어요. 지금부터 ${formatDateShort(r.end)}까지 이 시간표를 써요')
+        // 방학 기간 중에 새 학기를 만들면 화면엔 아직 방학 시간표가 나온다. 안 만들어진 게 아니라고 알려 준다.
+        : using != null && using.covers(ref.read(todayProvider))
+        ? '"$name" 시간표를 만들었어요. 지금은 "${using.name}" 기간이라 ${formatDateShort(using.endDate!)}이 지나면 써요'
         : '"$name" 시간표를 만들었어요. 지난 시간표는 그대로 남아 있어요',
   );
 }

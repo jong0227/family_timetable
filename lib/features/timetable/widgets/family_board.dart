@@ -7,6 +7,7 @@ import '../../../domain/models.dart';
 import '../entry_detail_screen.dart';
 import '../week_view_mode.dart';
 import 'time_scale_grid.dart';
+import 'week_grid.dart';
 
 /// 아이들 시간표를 한 격자에(함께 보기). 아이마다 "지금 쓰는 시간표"(방학이면 방학 시간표)를 모아
 /// 시간 비례로 겹쳐 그린다. 칸 색은 **자녀색**(종류색 대신) — 누구 일정인지가 먼저 보여야 해서.
@@ -89,6 +90,8 @@ class _FamilyBoardState extends ConsumerState<FamilyBoard> {
                   ],
                 ),
                 const SizedBox(height: AppGap.md),
+                if (!showWeekend)
+                  HiddenWeekendNotice(entries: entries, onShow: () => setState(() => _showWeekendOverride = true)),
                 PinchZoom(
                   zoom: zoom,
                   onZoom: (z) => ref.read(timeScaleZoomProvider.notifier).preview(z),
